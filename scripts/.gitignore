@@ -1,0 +1,14 @@
+# Build and development scripts
+# This directory contains shell scripts for building and running the application
+
+# OS specific temporary files
+*.tmp
+*.temp
+
+# Backup files
+*.bak
+*~
+
+# IDE files
+.vscode/
+.idea/
