@@ -1,75 +1,108 @@
 <template>
   <div class="home">
     <div class="hero">
-      <h1>Welcome to Go-Vue Monolith</h1>
-      <p class="hero-subtitle">
-        A proof of concept demonstrating how to build a monolithic application
-        with Go backend and Vue.js frontend.
-      </p>
+      <h1>{{ appName }}</h1>
+      <p class="subtitle">A production-ready Go-Vue framework</p>
     </div>
 
-    <div class="features">
-      <div class="feature-card">
-        <h3>🚀 Go Backend</h3>
-        <p>Fast and efficient REST API built with Gin framework</p>
-        <ul>
-          <li>RESTful API endpoints</li>
-          <li>Static file serving</li>
-          <li>CORS support</li>
-          <li>JSON responses</li>
-        </ul>
-      </div>
+    <div class="welcome-section" v-if="isAuthenticated">
+      <h2>Welcome back!</h2>
+      <p>You are successfully authenticated. Start building your application by:</p>
+      <ul class="feature-list">
+        <li>Adding new components to <code>web/src/components/</code></li>
+        <li>Creating API endpoints in <code>internal/handlers/</code></li>
+        <li>Defining models in <code>internal/models/</code></li>
+        <li>Writing business logic in <code>internal/services/</code></li>
+      </ul>
+    </div>
 
-      <div class="feature-card">
-        <h3>🎨 Vue.js Frontend</h3>
-        <p>Modern reactive frontend built with Vue 3 and Vite</p>
-        <ul>
-          <li>Component-based architecture</li>
-          <li>Vue Router for SPA navigation</li>
-          <li>Axios for API communication</li>
-          <li>Responsive design</li>
-        </ul>
+    <div class="features" v-else>
+      <h2>Framework Features</h2>
+      <div class="feature-grid">
+        <div class="feature-card">
+          <h3>🔐 Authentication</h3>
+          <p>JWT-based auth system with login/logout</p>
+        </div>
+        <div class="feature-card">
+          <h3>🗄️ Database</h3>
+          <p>Multi-database support with GORM</p>
+        </div>
+        <div class="feature-card">
+          <h3>🧪 Testing</h3>
+          <p>Comprehensive testing framework</p>
+        </div>
+        <div class="feature-card">
+          <h3>🚀 Deployment</h3>
+          <p>Docker-ready production setup</p>
+        </div>
       </div>
-
-      <div class="feature-card">
-        <h3>📦 Monolithic Deployment</h3>
-        <p>Single binary deployment with embedded static assets</p>
-        <ul>
-          <li>Embedded static files</li>
-          <li>Single Docker container</li>
-          <li>Easy deployment</li>
-          <li>Production ready</li>
-        </ul>
+      
+      <div class="cta">
+        <router-link to="/login" class="btn btn-primary">Get Started</router-link>
       </div>
     </div>
 
-    <div class="api-status" v-if="healthStatus">
-      <h3>API Health Status</h3>
-      <div class="status-card" :class="{ 'status-ok': healthStatus.status === 'OK' }">
-        <p><strong>Status:</strong> {{ healthStatus.status }}</p>
-        <p><strong>Service:</strong> {{ healthStatus.service }}</p>
-        <p><strong>Timestamp:</strong> {{ healthStatus.timestamp }}</p>
+    <div class="api-status">
+      <h3>API Status</h3>
+      <div class="status-indicator" :class="{ 'online': apiStatus.online, 'offline': !apiStatus.online }">
+        <span class="status-dot"></span>
+        <span>{{ apiStatus.message }}</span>
+      </div>
+      <div class="api-info" v-if="apiStatus.online">
+        <p><strong>Service:</strong> {{ apiStatus.service }}</p>
+        <p><strong>Version:</strong> {{ apiStatus.version || 'v1.0.0' }}</p>
       </div>
     </div>
   </div>
 </template>
 
 <script>
+import { ref, computed, onMounted } from 'vue'
 import axios from 'axios'
+import { useAuthStore } from '../stores/auth'
 
 export default {
   name: 'Home',
-  data() {
-    return {
-      healthStatus: null
+  setup() {
+    const authStore = useAuthStore()
+    const apiStatus = ref({
+      online: false,
+      message: 'Checking...',
+      service: '',
+      version: ''
+    })
+
+    const appName = import.meta.env.VITE_APP_NAME || 'Go-Vue Framework'
+    const isAuthenticated = computed(() => authStore.isAuthenticated)
+
+    const checkApiHealth = async () => {
+      try {
+        const response = await axios.get('/api/health')
+        apiStatus.value = {
+          online: true,
+          message: 'API Online',
+          service: response.data.service || 'Go-Vue Framework',
+          version: response.data.version || 'v1.0.0'
+        }
+      } catch (error) {
+        console.error('Failed to fetch API health:', error)
+        apiStatus.value = {
+          online: false,
+          message: 'API Offline',
+          service: '',
+          version: ''
+        }
+      }
     }
-  },
-  async mounted() {
-    try {
-      const response = await axios.get('/api/health')
-      this.healthStatus = response.data
-    } catch (error) {
-      console.error('Failed to fetch health status:', error)
+
+    onMounted(() => {
+      checkApiHealth()
+    })
+
+    return {
+      appName,
+      isAuthenticated,
+      apiStatus
     }
   }
 }
@@ -82,7 +115,7 @@ export default {
 
 .hero {
   text-align: center;
-  margin-bottom: 4rem;
+  margin-bottom: 3rem;
 }
 
 .hero h1 {
@@ -91,81 +124,132 @@ export default {
   margin-bottom: 1rem;
 }
 
-.hero-subtitle {
+.subtitle {
   font-size: 1.2rem;
   color: #7f8c8d;
-  max-width: 600px;
-  margin: 0 auto;
-  line-height: 1.6;
+  margin: 0;
 }
 
-.features {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 2rem;
-  margin-bottom: 4rem;
-}
-
-.feature-card {
+.welcome-section {
   background: white;
   padding: 2rem;
   border-radius: 8px;
   box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  border-left: 4px solid #3498db;
+  margin-bottom: 3rem;
+}
+
+.welcome-section h2 {
+  color: #27ae60;
+  margin-bottom: 1rem;
+}
+
+.feature-list {
+  list-style: none;
+  padding: 0;
+}
+
+.feature-list li {
+  padding: 0.5rem 0;
+  color: #5a6c7d;
+}
+
+.feature-list li:before {
+  content: "👉 ";
+  margin-right: 0.5rem;
+}
+
+.feature-list code {
+  background: #f8f9fa;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-family: 'Courier New', monospace;
+}
+
+.features h2 {
+  text-align: center;
+  color: #2c3e50;
+  margin-bottom: 2rem;
+}
+
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.feature-card {
+  background: white;
+  padding: 1.5rem;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  text-align: center;
+  transition: transform 0.3s;
+}
+
+.feature-card:hover {
+  transform: translateY(-5px);
 }
 
 .feature-card h3 {
   color: #2c3e50;
   margin-bottom: 1rem;
-  font-size: 1.5rem;
+  font-size: 1.3rem;
 }
 
 .feature-card p {
   color: #7f8c8d;
-  margin-bottom: 1rem;
+  margin: 0;
 }
 
-.feature-card ul {
-  list-style: none;
-  padding: 0;
-}
-
-.feature-card li {
-  padding: 0.25rem 0;
-  color: #5a6c7d;
-}
-
-.feature-card li:before {
-  content: "✓ ";
-  color: #27ae60;
-  font-weight: bold;
+.cta {
+  text-align: center;
+  margin-bottom: 3rem;
 }
 
 .api-status {
-  text-align: center;
+  background: white;
+  padding: 2rem;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
 }
 
 .api-status h3 {
   color: #2c3e50;
   margin-bottom: 1rem;
+  text-align: center;
 }
 
-.status-card {
-  background: white;
-  padding: 1.5rem;
-  border-radius: 8px;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-  display: inline-block;
-  min-width: 300px;
-  border-left: 4px solid #e74c3c;
+.status-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  font-weight: bold;
 }
 
-.status-card.status-ok {
-  border-left-color: #27ae60;
+.status-indicator.online {
+  color: #27ae60;
 }
 
-.status-card p {
-  margin: 0.5rem 0;
-  color: #5a6c7d;
+.status-indicator.offline {
+  color: #e74c3c;
+}
+
+.status-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.api-info {
+  text-align: center;
+  color: #7f8c8d;
+}
+
+.api-info p {
+  margin: 0.25rem 0;
 }
 </style>
