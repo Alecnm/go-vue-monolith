@@ -1,0 +1,45 @@
+server:
+  port: "8080"
+  host: "localhost" 
+  environment: "development"
+  static_path: "web/dist"
+  read_timeout: 30
+  write_timeout: 30
+
+database:
+  driver: "sqlite"
+  host: "localhost"
+  port: "5432"
+  username: "postgres"
+  password: ""
+  database: "framework.db"
+  ssl_mode: "disable"
+  max_open_connections: 25
+  max_idle_connections: 25
+
+jwt:
+  secret: "your-super-secret-jwt-key-change-this-in-production"
+  expiration_time: 3600  # 1 hour
+  refresh_time: 604800   # 7 days
+
+cors:
+  allowed_origins:
+    - "http://localhost:3000"
+    - "http://127.0.0.1:3000"
+  allowed_methods:
+    - "GET"
+    - "POST"
+    - "PUT"
+    - "DELETE"
+    - "OPTIONS"
+  allowed_headers:
+    - "Origin"
+    - "Content-Type"
+    - "Accept"
+    - "Authorization"
+  allow_credentials: true
+
+logging:
+  level: "info"
+  format: "json"
+  output: "stdout"
